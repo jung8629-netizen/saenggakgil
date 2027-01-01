@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import { useS, up } from './store.js'
-import { Fig, Box, Solid } from './art.jsx'
+import { Solid3, Stack3 } from './Stage.jsx'
 const Step = ({ n, v, set, min, max }) => <div className="stepr"><span>{n}</span><button aria-label={n + ' 줄이기'} disabled={v <= min} onClick={() => set(v - 1)}>−</button><b>{v}</b><button aria-label={n + ' 늘리기'} disabled={v >= max} onClick={() => set(v + 1)}>+</button></div>
 export function useMissions(list, state) {
   const s = useS(), cur = list.find(m => !s.lab[m[0]])
@@ -10,21 +10,21 @@ export function useMissions(list, state) {
   useEffect(() => { if (hit) up(d => { d.lab[cur[0]] = 1 }) }, [hit, cur?.[0]])
   return { all: list.every(m => s.lab[m[0]]), ui: <ol className="missions">{list.map(m => <li key={m[0]} className={s.lab[m[0]] ? 'done' : cur === m ? 'on' : ''}>{m[1]}</li>)}</ol>, cur }
 }
-const COL = ['#d98e3f', '#7fa08a', '#b8624a', '#8fb3c4', '#c9a73a', '#8d7aa6']
+const COL = ['#ffc933', '#ff8fae', '#2fb79a', '#6f97f0', '#ff7d45', '#8b76ea']
 function Fd({ done }) {
   const [a, sa] = useState(2), [b, sb] = useState(3), [p, sp] = useState(-1)
   const M = useMissions([['fd1', '케이크 2개를 3명에게 나누고, 한 사람을 골라 받은 조각을 살펴봐요.', () => a === 2 && b === 3 && p >= 0], ['fd2', '케이크 3개를 4명에게 나누면 한 사람은 몇 조각을 받을까요?', () => a === 3 && b === 4 && p >= 0], ['fd3', '케이크 3개를 2명에게 나눠요. 한 사람이 1개보다 많이 받을까요?', () => a === 3 && b === 2 && p >= 0]])
   const ch = (f, v) => { f(v); sp(-1) }
   return <><div className="lab l2"><div><Step n="케이크" v={a} set={v => ch(sa, v)} min={1} max={4} /><Step n="사람" v={b} set={v => ch(sb, v)} min={2} max={4} />
     <p className="soft">사람을 눌러 받은 조각을 봐요.</p><div className="row">{Array.from({ length: b }, (_, i) => <button key={i} aria-pressed={p === i} onClick={() => sp(i)}>{i + 1}번</button>)}</div></div>
-    <div className="cakes">{Array.from({ length: a }, (_, r) => <div key={r}>{Array.from({ length: b }, (_, c) => <motion.i key={c} animate={{ backgroundColor: p === c ? COL[c] : '#f3dfb6', y: p === c ? -4 : 0 }} transition={{ duration: .2, delay: p === c ? r * .08 : 0 }} />)}</div>)}
+    <div className="cakes">{Array.from({ length: a }, (_, r) => <div key={r}>{Array.from({ length: b }, (_, c) => <motion.i key={c} animate={{ backgroundColor: p === c ? COL[c] : '#fff1cc', y: p === c ? -4 : 0 }} transition={{ duration: .2, delay: p === c ? r * .08 : 0 }} />)}</div>)}
       <p aria-live="polite">{p < 0 ? `케이크마다 똑같이 ${b}조각으로 잘랐어요.` : `${p + 1}번은 케이크 하나를 ${b}등분한 조각을 ${a}개 받았어요.`}</p></div></div>{M.ui}{M.all && done}</>
 }
 function Pz({ done }) {
   const [t, st] = useState('prism'), [n, sn] = useState(3)
   const P = t === 'prism', M = useMissions([['pz1', '위와 아래가 똑같은 사각형인 입체를 만들어요.', () => P && n === 4], ['pz2', '모서리가 18개인 각기둥을 찾아봐요.', () => P && n === 6], ['pz3', '면이 모두 6개인 각뿔을 찾아봐요.', () => !P && n === 5]])
   return <><div className="lab l2"><div><div className="seg">{[['prism', '각기둥'], ['pyr', '각뿔']].map(([k, x]) => <button key={k} aria-pressed={t === k} onClick={() => st(k)}>{x}</button>)}</div><Step n="밑면의 변" v={n} set={sn} min={3} max={6} />
-    <dl className="cnt">{[['면', P ? n + 2 : n + 1], ['모서리', P ? 3 * n : 2 * n], ['꼭짓점', P ? 2 * n : n + 1]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd><NumberFlow value={v} /></dd></div>)}</dl></div><Solid t={t} n={n} big /></div>{M.ui}{M.all && done}</>
+    <dl className="cnt">{[['면', P ? n + 2 : n + 1], ['모서리', P ? 3 * n : 2 * n], ['꼭짓점', P ? 2 * n : n + 1]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd><NumberFlow value={v} /></dd></div>)}</dl></div><Solid3 t={t} n={n} /></div>{M.ui}{M.all && done}</>
 }
 const DV = [[[5, 4, 0], 3, '5.4 kg을 통 3개에'], [[4, 2, 0], 4, '4.2 kg을 통 4개에'], [[3, 0, 0], 4, '3 kg을 통 4개에']]
 function Dv({ done }) {
@@ -51,6 +51,6 @@ function Vo({ done }) {
   const [w, sw] = useState(4), [d, sd] = useState(3), [h, sh] = useState(1), v = w * d * h, a = 2 * (w * d + d * h + w * h)
   const M = useMissions([['vo1', '블록 24개가 들어가는 상자를 만들어요.', () => v === 24], ['vo2', '블록은 24개 그대로, 포장지를 52 cm²만 쓰는 모양을 찾아요.', () => v === 24 && a === 52], ['vo3', '블록은 24개 그대로, 포장지가 68 cm²보다 많이 드는 모양도 찾아요.', () => v === 24 && a > 68]])
   return <><div className="lab l2"><div><Step n="가로" v={w} set={sw} min={1} max={8} /><Step n="세로" v={d} set={sd} min={1} max={8} /><Step n="높이" v={h} set={sh} min={1} max={8} />
-    <dl className="cnt">{[['들어간 블록', v, '개'], ['포장지', a, 'cm²']].map(([k, x, u]) => <div key={k}><dt>{k}</dt><dd>{v > 24 ? '?' : <NumberFlow value={x} />}<small>{u}</small></dd></div>)}</dl>{v > 24 && <p className="soft">블록은 24개뿐이에요. 상자를 줄여 봐요.</p>}</div><Box w={w} d={d} h={h} grid /></div>{M.ui}{M.all && done}</>
+    <dl className="cnt">{[['들어간 블록', v, '개'], ['포장지', a, 'cm²']].map(([k, x, u]) => <div key={k}><dt>{k}</dt><dd>{v > 24 ? '?' : <NumberFlow value={x} />}<small>{u}</small></dd></div>)}</dl>{v > 24 && <p className="soft">블록은 24개뿐이에요. 상자를 줄여 봐요.</p>}</div><Stack3 w={w} d={d} h={h} /></div>{M.ui}{M.all && done}</>
 }
 export const LABS = { fd: Fd, pz: Pz, dv: Dv, gr: Gr, vo: Vo }
