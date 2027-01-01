@@ -9,7 +9,7 @@ export async function rpc(fn, body) {
 }
 export const pad = n => String(n).padStart(2, '0')
 export const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const LEARN = () => ({ log: [], done: {}, guess: '', lab: {}, pr: {}, explain: { status: 'none' }, buys: [], placed: [], coupons: [], codex: {}, day: {} })
+const LEARN = () => ({ log: [], done: {}, g: {}, lab: {}, pr: {}, ex: {}, buys: [], placed: [], coupons: [], codex: {}, day: {} })
 const SET = () => ({ review: 'daily', days: [1, 2, 3, 4], time: '16:00', minutes: 40, start: '2027-01-04', pauses: [], order: [0, 1, 2, 3, 4, 5], skip: {}, marks: {}, dec: {}, bonus: 0,
   coupons: [{ id: 'c1', name: '저녁 메뉴 고르기', price: 300 }, { id: 'c2', name: '잠자기 30분 늦추기', price: 300 }, { id: 'c3', name: '주말 나들이 장소 고르기', price: 1000 }] })
 const K = 'saenggakgil-1', base = () => ({ token: null, role: null, learn: LEARN(), lv: 0, ld: false, set: SET(), sv: 0, sd: false })
@@ -17,11 +17,12 @@ let st = base(), trial = null, sync = '', kids = 0
 try { const o = JSON.parse(localStorage.getItem(K)); if (o) st = { ...st, ...o, learn: { ...LEARN(), ...o.learn }, set: { ...SET(), ...o.set } } } catch { }
 const subs = new Set(); let view
 const build = () => {
-  const l = trial || st.learn, set = st.set, x = l.explain, m = x.at && set.marks[x.at]
+  const l = trial || st.learn, set = st.set, ex = {}
+  for (const u in l.ex) { const x = l.ex[u], m = set.marks[x.at]; ex[u] = m ? { ...x, status: m.st, ask: m.ask } : x }
   const coupons = l.coupons.map(c => ({ ...c, st: set.dec[c.id] || 'ask' })), items = {}
   l.buys.forEach(b => { items[b.k] = (items[b.k] || 0) + 1 })
   const sum = (a, f) => a.reduce((n, v) => n + f(v), 0)
-  view = { ...l, set, role: st.role, trial: !!trial, sync, kids, items, coupons, explain: m ? { ...x, status: m.st, ask: m.ask } : x,
+  view = { ...l, set, role: st.role, trial: !!trial, sync, kids, items, coupons, ex,
     acorns: Math.max(0, sum(l.log, v => v.n) + (trial ? 1000 : set.bonus || 0) - sum(l.buys, b => b.c) - sum(coupons, c => c.st === 'back' ? 0 : c.price)) }
 }
 const emit = () => { build(); subs.forEach(f => f()) }
@@ -43,7 +44,7 @@ function merge(a, b) { // a: 이 기기, b: 서버
   for (const i in a.pr) if (!pr[i] || (a.pr[i].tries || 0) >= (pr[i].tries || 0)) pr[i] = a.pr[i]
   const cx = { ...b.codex }; for (const i in a.codex) cx[i] = Math.max(cx[i] || 0, a.codex[i])
   return { ...LEARN(), ...b, ...a, log: by(a.log, b.log, 'key').sort((x, y) => y.at - x.at), done: { ...b.done, ...a.done }, lab: { ...b.lab, ...a.lab }, pr, codex: cx, buys: by(a.buys, b.buys, 'id'), coupons: by(a.coupons, b.coupons, 'id'),
-    explain: (b.explain?.at || 0) > (a.explain?.at || 0) ? b.explain : a.explain, guess: a.guess || b.guess || '', day: a.day?.k === b.day?.k ? { k: a.day?.k, at: Math.min(a.day?.at || 9e15, b.day?.at || 9e15) } : (a.day?.k || '') > (b.day?.k || '') ? a.day : b.day || {} }
+    ex: Object.fromEntries([...new Set([...Object.keys(a.ex || {}), ...Object.keys(b.ex || {})])].map(u => [u, (b.ex?.[u]?.at || 0) > (a.ex?.[u]?.at || 0) ? b.ex[u] : a.ex[u]])), g: { ...b.g, ...a.g }, day: a.day?.k === b.day?.k ? { k: a.day?.k, at: Math.min(a.day?.at || 9e15, b.day?.at || 9e15) } : (a.day?.k || '') > (b.day?.k || '') ? a.day : b.day || {} }
 }
 let timer, busy = false
 const later = () => { sync = '저장 중'; clearTimeout(timer); timer = setTimeout(flush, 500) }

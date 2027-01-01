@@ -5,23 +5,25 @@ import NumberFlow from '@number-flow/react'
 import confetti from 'canvas-confetti'
 import StickerPeel from './lib/StickerPeel.jsx'
 import { useS, up, award, pr, upPr, fin, putAudio, get, dkey, call } from './store.js'
-import { Q, PS, MIS, UNKNOWN } from './data.js'
-import { Tori, Acorn, Cup, Fig, LEMON_URI, Item } from './art.jsx'
+import { MIS, UNKNOWN } from './data.js'
+import { PS, key, dk, byId, FR, OPEN } from './units.jsx'
+import { LABS } from './labs.jsx'
+import { Tori, Acorn, Cup, Fig, ART, Item } from './art.jsx'
 
 const Back = ({ go }) => <button className="back" onClick={() => go('home')}>← 길로 돌아가기</button>
 const Say = ({ mood, children }) => { const r = useRef(); useEffect(() => { r.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [children]); return <div className="say" ref={r}><Tori size={132} mood={mood} /><div className="bubble" aria-live="polite">{children}</div></div> }
-const finish = (id, go, nx) => { up(d => { d.done[id] = Date.now() }); nx ? go('learn', nx) : go('home') }
+const finish = (u, id, go, nx) => { up(d => { d.done[dk(u, id)] = Date.now() }); nx ? go('learn', nx) : go('home') }
 
-function Story({ go }) {
-  const s = useS()
-  return <main className="wrap pad two"><div><Back go={go} /><h1>어제랑 맛이 달라!</h1>
-    <p>토리가 레모네이드를 만들었어요. 어제는 레몬즙 2컵에 물 8컵을 넣었더니 손님들이 줄을 섰어요.</p>
-    <p>오늘은 손님이 더 많아서 크게 만들기로 했어요. 레몬즙 4컵에 물 10컵!</p>
-    <blockquote>“으악, 너무 셔! 어제는 안 이랬는데?”</blockquote>
-    <p>토리는 억울했어요. “레몬도 2컵 더, 물도 2컵 더 넣었는데… 똑같이 늘렸잖아!”</p></div>
-    <div className="card"><h2>똑같이 2컵씩 늘렸는데 왜 맛이 달라졌을까요?</h2><p className="soft">틀려도 괜찮아요. 지금 떠오르는 생각을 적어 두면, 나중에 얼마나 달라졌는지 볼 수 있어요.</p>
-      <label htmlFor="guess">내 첫 생각</label><textarea id="guess" rows="4" value={s.guess} onChange={e => { const v = e.target.value; up(d => { d.guess = v }) }} placeholder="내 생각에는…" />
-      <button className="go" disabled={s.guess.trim().length < 4} onClick={() => finish('story', go, 'lab')}>실험하러 가기</button></div></main>
+function Story({ go, u }) {
+  const s = useS(), t = u.story, g = s.g[u.id] || ''
+  return <main className="wrap pad two"><div><Back go={go} /><h1>{t.t}</h1>{t.p.map(x => <p key={x}>{x}</p>)}<blockquote>{t.q}</blockquote>{t.e.map(x => <p key={x}>{x}</p>)}</div>
+    <div className="card"><h2>{t.ask}</h2><p className="soft">틀려도 괜찮아요. 지금 떠오르는 생각을 적어 두면, 나중에 얼마나 달라졌는지 볼 수 있어요.</p>
+      <label htmlFor="guess">내 첫 생각</label><textarea id="guess" rows="4" value={g} onChange={e => { const v = e.target.value; up(d => { d.g[u.id] = v }) }} placeholder="내 생각에는…" />
+      <button className="go" disabled={g.trim().length < 4} onClick={() => finish(u, 'story', go, 'lab')}>실험하러 가기</button></div></main>
+}
+function LabShell({ go, u }) {
+  const L = LABS[u.id]; if (!L) return <Lab go={go} u={u} />
+  return <main className="wrap pad"><Back go={go} /><h1>{u.lab}</h1><L done={<div className="card"><h2>{u.sum.t}</h2>{u.sum.p.map(x => <p key={x}>{x}</p>)}<button className="go" onClick={() => { award(dk(u, 'lab'), 5, `${u.lab} 마치기`); finish(u, 'lab', go, 'concept') }}>개념 정리하러 가기</button></div>} /></main>
 }
 function Src({ id, name, c, add }) {
   const { ref, isDragging } = useDraggable({ id })
@@ -43,7 +45,7 @@ const MISSION = [
   ['m2', '레몬즙을 4컵으로 늘려 봐요. 어제와 같은 맛이 되려면 물은 몇 컵일까요?', (l, w) => l === 4 && w === 16],
   ['m3', '더 작게, 레몬즙 1컵으로도 같은 맛을 만들어 봐요.', (l, w) => l === 1 && w === 4],
 ]
-function Lab({ go }) {
+function Lab({ go, u }) {
   const s = useS(), [c, setC] = useState({ l: 0, w: 0 }), [hist, setH] = useState([])
   const add = id => setC(c => { const n = { ...c, [id]: Math.min(id === 'l' ? 8 : 20, c[id] + 1) }; setH(h => [...h, c]); return n })
   const cur = MISSION.find(m => !s.lab[m[0]]), pc = c.w ? c.l / c.w * 100 : null
@@ -59,14 +61,13 @@ function Lab({ go }) {
         <Fig f={{ k: 'dots', r: [['레몬즙', c.l, '#f0bd2e'], ['물', c.w, '#8fc3d4']] }} /></div></div></DragDropProvider>
     <ol className="missions">{MISSION.map(m => <li key={m[0]} className={s.lab[m[0]] ? 'done' : cur === m ? 'on' : ''}>{m[1]}</li>)}</ol>
     {all && <div className="card"><h2>세 통이 모두 같은 맛이에요. 무엇이 같았을까요?</h2><p>컵의 수는 모두 달랐어요. 2와 8, 4와 16, 1과 4. 토리처럼 똑같이 <b>더하면</b> 맛이 변하고, 똑같이 <b>몇 배</b> 하면 맛이 그대로였어요.</p><p>물을 기준으로 레몬즙이 얼마만큼인지가 맛을 정해요. 이것을 수로 나타내는 방법을 배워 볼게요.</p>
-      <button className="go" onClick={() => { award('lab', 5, '레모네이드 실험 마치기'); finish('lab', go, 'concept') }}>개념 정리하러 가기</button></div>}
+      <button className="go" onClick={() => { award('lab', 5, '레모네이드 실험 마치기'); finish(u, 'lab', go, 'concept') }}>개념 정리하러 가기</button></div>}
   </main>
 }
-const FR = ({ a, b }) => <span className="fr"><i>{a}</i><i>{b}</i></span>
-function Concept({ go }) {
+function Concept({ go, u }) {
   const [n, setN] = useState(0), [pick, setP] = useState(null), [g, setG] = useState(0)
   const G = [['7', '10', 70], ['3', '10', 30], ['2', '5', 40]]
-  const pages = [
+  const pages = u.concept || [
     { t: '비: 둘을 견주는 방법', b: <><p>레몬즙 2컵과 물 8컵을 견줄 때 <b className="big">2 : 8</b>이라고 쓰고 ‘2 대 8’이라고 읽어요.</p><p>기호 <b>:</b> 뒤에 있는 수가 <mark>기준량</mark>, 앞에 있는 수가 <mark className="y">비교하는 양</mark>이에요. ‘<b>물의 양에 대한</b> 레몬즙의 양’이라고 하면 물이 기준이에요.</p></>,
       q: '‘연필 수에 대한 지우개 수의 비’에서 기준은 무엇일까요?', o: ['연필', '지우개'], a: 0, no: '‘~에 대한’ 바로 앞에 있는 말을 찾아봐요.' },
     { t: '비율: 비를 하나의 수로', b: <><p>비교하는 양이 기준량의 얼마만큼인지를 수로 나타낸 것이 <mark>비율</mark>이에요.</p><p className="eq">비율 = <FR a="비교하는 양" b="기준량" /></p><p>2 : 8의 비율은 <FR a="2" b="8" /> = <FR a="1" b="4" />, 소수로는 0.25예요. 4 : 16도 1 : 4도 모두 <FR a="1" b="4" />이라서 맛이 같았던 거예요.</p></>,
@@ -77,12 +78,12 @@ function Concept({ go }) {
   const p = pages[n], ok = pick === p.a
   return <main className="wrap pad"><Back go={go} /><div className="cards"><p className="soft">{n + 1} / 3</p><h1>{p.t}</h1><div className="ctext">{p.b}</div>
     <div className="card"><h2>{p.q}</h2><div className="row">{p.o.map((o, i) => <button key={o} className={pick === i ? (ok ? 'right' : 'again') : ''} onClick={() => setP(i)}>{o}</button>)}</div>{pick !== null && <p aria-live="polite">{ok ? '맞아요! 이유까지 떠올렸다면 더 좋아요.' : p.no}</p>}
-      <div className="row"><button disabled={!n} onClick={() => { setN(n - 1); setP(null) }}>이전</button><button className="go" disabled={!ok} onClick={() => n < 2 ? (setN(n + 1), setP(null)) : (award('concept', 5, '개념 정리 마치기'), finish('concept', go, 'probs'))}>{n < 2 ? '다음' : '문제 계단으로'}</button></div></div></div></main>
+      <div className="row"><button disabled={!n} onClick={() => { setN(n - 1); setP(null) }}>이전</button><button className="go" disabled={!ok} onClick={() => n < 2 ? (setN(n + 1), setP(null)) : (award(dk(u, 'concept'), 5, '개념 정리 마치기'), finish(u, 'concept', go, 'probs'))}>{n < 2 ? '다음' : '문제 계단으로'}</button></div></div></div></main>
 }
-const num = s => { s = String(s).replace(/[,\s%원]/g, ''); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? +s : NaN }
+const num = s => { s = String(s).replace(/[,\s]/g, '').replace(/(cm[²³23]?|kg|m|L|ℓ|%|원|명|개|군데)$/i, ''); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? +s : NaN }
 const CONF = ['확실해', '아마도', '찍었어']
-function Solve({ pid }) {
-  const s = useS(), r = pr(pid), n = pid[1], qid = r.phase === 'twin' ? 't' + n : r.phase === 'bridge' ? 'b' + n : pid, q = Q[qid], main = Q[pid]
+function Solve({ u, n }) {
+  const s = useS(), pid = key(u, 'p' + n), r = pr(pid), k = (r.phase === 'twin' ? 't' : r.phase === 'bridge' ? 'b' : 'p') + n, qid = key(u, k), q = u.Q[k], main = u.Q['p' + n]
   const [wait, setWait] = useState(false), [a, setA] = useState(''), [b, setB] = useState(''), [conf, setConf] = useState(null), [msg, setMsg] = useState(null), [memo, setMemo] = useState('')
   useEffect(() => { setA(''); setB(''); setConf(null) }, [qid])
   const v = q.frac ? num(a) / num(b) : num(a), ready = Number.isFinite(v) && conf !== null && !r.lock && !wait
@@ -94,7 +95,7 @@ function Solve({ pid }) {
       const t = []
       if (r.phase === 'bridge') { upPr(pid, p => { p.phase = 'main'; p.run = 0; p.bridged = 1 }); setMsg({ m: 'cheer', t: '다리를 건넜어요! 방금 쓴 생각을 들고 원래 문제로 돌아가 볼까요?' }); return }
       if (r.phase === 'main') {
-        award('s' + pid, 3, `${n}번 문제 해결`); if (r.wrong.length) award('f' + pid, 5, `${n}번 스스로 고쳐서 해결`)
+        award('s' + pid, 3, `${u.name} ${n}번 해결`); if (r.wrong.length) award('f' + pid, 5, `${u.name} ${n}번을 스스로 고침`)
         const twin = r.wrong.length || r.hints || conf > 0
         upPr(pid, p => { p.tries++; p.conf = p.conf ?? conf; p.phase = twin ? 'twin' : 'done'; p.run = 0 })
         setMsg({ m: 'cheer', t: twin ? (r.wrong.length ? '스스로 고쳐서 해냈어요! 정말 내 것이 됐는지 숫자를 바꿔 한 번 더 해 봐요.' : '맞았어요! 숫자와 이야기가 바뀌어도 통하는지 확인해 봐요.') : '한 번에, 확신을 가지고 풀었어요! 다음 계단으로 가요.' })
@@ -119,15 +120,15 @@ function Solve({ pid }) {
       {msg && <Say mood={msg.m}>{msg.t}{msg.c && <small className="new">실수 노트에 ‘{msg.c}’ 카드가 생겼어요</small>}</Say>}
     </form></div>
 }
-function Probs({ go }) {
-  const s = useS(), [i, setI] = useState(() => Math.max(0, PS.findIndex(p => !fin(p)))), all = PS.every(fin)
-  return <main className="wrap pad"><Back go={go} /><h1>문제 계단</h1><div className="ladder">{PS.map((p, k) => <button key={p} style={{ '--k': k }} aria-current={i === k ? 'step' : undefined} disabled={k > 0 && !fin(PS[k - 1]) && !fin(p)} className={s.pr[p]?.phase === 'done' ? 'done' : s.pr[p]?.phase === 'parked' ? 'park' : ''} onClick={() => setI(k)}><b>{k + 1}</b><small>{Q[p].lv}</small></button>)}</div>
-    <Solve key={PS[i]} pid={PS[i]} />
-    {fin(PS[i]) && <div className="row end">{i < 4 ? <button className="go" onClick={() => { setI(i + 1); window.scrollTo(0, 0) }}>다음 계단으로</button> : all && <button className="go" onClick={() => finish('probs', go, 'explain')}>설명하러 가기</button>}</div>}</main>
+function Probs({ go, u }) {
+  const s = useS(), id = n => key(u, 'p' + n), [n, setN] = useState(() => PS.find(p => !fin(id(p))) || 1), all = PS.every(p => fin(id(p)))
+  return <main className="wrap pad"><Back go={go} /><h1>문제 계단</h1><div className="ladder">{PS.map(p => { const f = s.pr[id(p)]?.phase; return <button key={p} style={{ '--k': p - 1 }} aria-current={n === p ? 'step' : undefined} disabled={p > 1 && !fin(id(p - 1)) && !fin(id(p))} className={f === 'done' ? 'done' : f === 'parked' ? 'park' : ''} onClick={() => setN(p)}><b>{p}</b><small>{u.Q['p' + p].lv}</small></button> })}</div>
+    <Solve key={n} u={u} n={n} />
+    {fin(id(n)) && <div className="row end">{n < 5 ? <button className="go" onClick={() => { setN(n + 1); window.scrollTo(0, 0) }}>다음 계단으로</button> : all && <button className="go" onClick={() => finish(u, 'probs', go, 'explain')}>설명하러 가기</button>}</div>}</main>
 }
-const CUES = ['기준은 … 이에요', '왜냐하면 …', '그래서 … 계산했어요', '답이 맞는지 … 확인했어요']
-function Explain({ go }) {
-  const s = useS(), pid = ['p3', 'p4', 'p5', 'p2', 'p1'].find(p => s.pr[p]?.phase === 'done') || 'p3', e = s.explain
+const CUES = ['먼저 … 했어요', '왜냐하면 …', '그래서 … 계산했어요', '답이 맞는지 … 확인했어요']
+function Explain({ go, u }) {
+  const s = useS(), pid = 'p' + (u.ex.find(n => s.pr[key(u, 'p' + n)]?.phase === 'done') || u.ex[0]), e = s.ex[u.id] || { status: 'none' }, dn = dk(u, 'explain')
   const [rec, setRec] = useState(null), [sec, setSec] = useState(0), [blob, setBlob] = useState(null), [url, setUrl] = useState(null), [err, setErr] = useState(''), [text, setText] = useState(e.status === 'again' ? '' : e.text || ''), [cue, setCue] = useState({}), [clear, setClear] = useState(false), [sending, setSending] = useState(false)
   const tm = useRef(), live = useRef()
   useEffect(() => () => { clearInterval(tm.current); live.current?.getTracks().forEach(t => t.stop()) }, [])
@@ -143,23 +144,23 @@ function Explain({ go }) {
   }
   const ok = (blob && sec >= 5) || text.trim().length >= 25
   const send = async () => {
-    const at = Date.now(), first = !s.done.explain
+    const at = Date.now(), first = !s.done[dn]
     if (blob) { setSending(true); try { await putAudio(blob, at) } catch { setSending(false); setErr('녹음을 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return } setSending(false) }
-    up(d => { d.explain = { status: 'sent', pid, text: text.trim(), audio: !!blob, sec: blob ? sec : 0, at }; d.done.explain = d.done.explain || Date.now(); if (first) d.buys.push({ id: 'gift', k: 'lemonslice', c: 0 }) })
-    award('explain', 10, '풀이 설명하기')
+    up(d => { d.ex[u.id] = { status: 'sent', pid, text: text.trim(), audio: !!blob, sec: blob ? sec : 0, at }; d.done[dn] = d.done[dn] || Date.now(); if (first) d.buys.push({ id: 'gift-' + u.id, k: u.gift, c: 0 }) })
+    award(dn, 10, `${u.name} 설명하기`)
     const d = get().day; if (first && d.at && d.k === dkey() && Date.now() - d.at <= get().set.minutes * 6e4) award('day' + d.k, 10, '목표 시간 안에 끝까지 마침')
     if (first) { setClear(true); confetti({ particleCount: 90, spread: 75, origin: { y: .6 }, colors: ['#ffd23f', '#6fb552', '#ff8fa0', '#8fd3ee'], disableForReducedMotion: true, zIndex: 50 }) } else go('home')
   }
-  if (clear) return <main className="clear"><div><h1>레모네이드 가게가 문을 열었어요!</h1><p>스티커를 손가락으로 잡고 떼어 봐요.</p><div className="peel"><Peel /></div><p>부모님이 {s.set.review === 'weekend' ? '토요일에' : ''} 설명을 듣고 도장을 찍어 주면 완전한 클리어예요.</p><div className="row mid"><button className="go" onClick={() => go('room')}>토리 방에 붙이러 가기</button><button onClick={() => go('home')}>마을 보러 가기</button></div></div></main>
+  if (clear) return <main className="clear"><div><h1>{OPEN[u.id][0]}</h1><p>스티커를 손가락으로 잡고 떼어 봐요.</p><div className="peel"><Peel k={u.gift} /></div><p>부모님이 {s.set.review === 'weekend' ? '토요일에' : ''} 설명을 듣고 도장을 찍어 주면 완전한 클리어예요.</p><div className="row mid"><button className="go" onClick={() => go('room')}>토리 방에 붙이러 가기</button><button onClick={() => go('home')}>마을 보러 가기</button></div></div></main>
   return <main className="wrap pad two"><div><Back go={go} /><h1>이번엔 내가 선생님</h1>{e.status === 'again' && <blockquote>부모님의 질문: {e.ask}</blockquote>}<p>토리가 아래 문제를 어떻게 풀었는지 궁금해해요. 답만 말하지 말고, <b>왜 그렇게 했는지</b> 들려주세요.</p>
-    <div className="card"><p className="qt">{Q[pid].t}</p><Fig f={Q[pid].fig} /></div></div>
+    <div className="card"><p className="qt">{u.Q[pid].t}</p><Fig f={u.Q[pid].fig} /></div></div>
     <div className="card"><h2>말로 설명하기</h2><p className="soft">이 말들을 넣어서 설명해 봐요. 말한 것은 눌러서 표시해요.</p><div className="cues">{CUES.map((c, i) => <button key={c} aria-pressed={!!cue[i]} onClick={() => setCue({ ...cue, [i]: !cue[i] })}>{c}</button>)}</div>
       <div className="recb">{rec ? <button className="stop" onClick={() => rec.stop()}>그만 말하기 <b>{sec}초</b></button> : <button className="go" onClick={start}>{blob ? '다시 녹음하기' : '녹음 시작'}</button>}{rec && <p className="soft">듣고 있어요. 30초에서 1분이면 충분해요.</p>}{url && !rec && <audio controls src={url} />}{err && <p role="alert">{err}</p>}</div>
-      <label htmlFor="ex">글로 쓰고 싶다면</label><textarea id="ex" rows="4" value={text} onChange={x => setText(x.target.value)} placeholder="기준은 …이에요. 왜냐하면…" />
+      <label htmlFor="ex">글로 쓰고 싶다면</label><textarea id="ex" rows="4" value={text} onChange={x => setText(x.target.value)} placeholder="먼저 … 했어요. 왜냐하면 …" />
       <button className="go" disabled={!ok || !!rec || sending} onClick={send}>{sending ? '보내는 중' : '부모님께 보내기'}</button>{!ok && !rec && <p className="soft">5초 넘게 녹음하거나 25자 넘게 쓰면 보낼 수 있어요.</p>}</div></main>
 }
-function Peel() {
+function Peel({ k }) {
   const [gl] = useState(() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })
-  return gl ? <StickerPeel imageSrc={LEMON_URI} width={230} finish="gloss" /> : <Item k="lemonslice" s={200} />
+  return gl ? <StickerPeel imageSrc={ART(k)} width={230} finish="gloss" /> : <Item k={k} s={200} />
 }
-export default function Learn({ step, go }) { const C = { story: Story, lab: Lab, concept: Concept, probs: Probs, explain: Explain }[step]; return <C go={go} /> }
+export default function Learn({ step, go, uid }) { const u = byId[uid], C = { story: Story, lab: LabShell, concept: Concept, probs: Probs, explain: Explain }[step]; return <C go={go} u={u} /> }
