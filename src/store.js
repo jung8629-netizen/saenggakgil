@@ -12,9 +12,17 @@ export const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() +
 const LEARN = () => ({ log: [], done: {}, g: {}, lab: {}, pr: {}, ex: {}, ms: {}, on: null, hist: [], buys: [], placed: [], coupons: [], codex: {}, day: {} })
 const SET = () => ({ review: 'daily', days: [1, 2, 3, 4], time: '16:00', minutes: 30, timer: 'on', start: '2027-01-04', pauses: [], order: [0, 1, 2, 3, 4, 5], skip: {}, marks: {}, dec: {}, bonus: 0,
   coupons: [{ id: 'c1', name: '저녁 메뉴 고르기', price: 300 }, { id: 'c2', name: '잠자기 30분 늦추기', price: 300 }, { id: 'c3', name: '주말 나들이 장소 고르기', price: 1000 }] })
+// 예전 기록(한 단원만 있던 때)을 지금 모양으로 옮긴다. 산 물건은 비슷한 새 물건으로 바꿔 준다.
+const OLD = { lemonslice: 'lemon', cookie: 'flower', leaf: 'tree', star: 'lamp', mush: 'post', ribbon: 'flag', cloud: 'flower', heart: 'cat', plant: 'tree', rug: 'bench', shelf: 'arcade' }
+const norm = o => {
+  const { explain, guess, ...d } = { ...LEARN(), ...o }
+  if (explain?.at && !d.ex.r) d.ex = { ...d.ex, r: explain }
+  if (guess && !d.g.r) d.g = { ...d.g, r: guess }
+  d.buys = d.buys.map(b => OLD[b.k] ? { ...b, k: OLD[b.k] } : b); d.placed = d.placed.filter(p => Number.isInteger(p.i)); return d
+}
 const K = 'saenggakgil-1', base = () => ({ token: null, role: null, learn: LEARN(), lv: 0, ld: false, set: SET(), sv: 0, sd: false })
 let st = base(), trial = null, sync = '', kids = 0
-try { const o = JSON.parse(localStorage.getItem(K)); if (o) st = { ...st, ...o, learn: { ...LEARN(), ...o.learn }, set: { ...SET(), ...o.set } } } catch { }
+try { const o = JSON.parse(localStorage.getItem(K)); if (o) st = { ...st, ...o, learn: norm(o.learn), set: { ...SET(), ...o.set } } } catch { }
 const subs = new Set(); let view
 const build = () => {
   const l = trial || st.learn, set = st.set, ex = {}
@@ -55,7 +63,7 @@ export async function flush() {
       const k = st.role === 'child' ? 'learn' : 'set', doc = st[k], r = await rpc('sg_push', { token: st.token, kind: k, base: k === 'learn' ? st.lv : st.sv, doc })
       if (r.error) throw new Error(r.error)
       const same = st[k] === doc
-      if (k === 'learn') st = r.conflict ? { ...st, learn: merge(st.learn, r.doc), lv: r.v } : { ...st, lv: r.v, ld: !same }
+      if (k === 'learn') st = r.conflict ? { ...st, learn: merge(st.learn, norm(r.doc)), lv: r.v } : { ...st, lv: r.v, ld: !same }
       else st = r.conflict ? { ...st, set: { ...r.doc, ...st.set, marks: { ...r.doc.marks, ...st.set.marks }, dec: { ...r.doc.dec, ...st.set.dec } }, sv: r.v } : { ...st, sv: r.v, sd: !same }
     }
     sync = '저장됨'
@@ -68,7 +76,7 @@ export async function pull() {
   if (st.ld || st.sd) return flush()
   try {
     const r = await rpc('sg_pull', { token: st.token }); if (st.ld || st.sd || trial) return
-    st = { ...st, role: r.role, learn: { ...LEARN(), ...r.learn }, lv: r.learn_v, set: { ...SET(), ...r.set }, sv: r.set_v }; kids = r.kids; sync = '저장됨'
+    st = { ...st, role: r.role, learn: norm(r.learn), lv: r.learn_v, set: { ...SET(), ...r.set }, sv: r.set_v }; kids = r.kids; sync = '저장됨'
   } catch (e) { bad(e) }
   keep(); emit()
 }
