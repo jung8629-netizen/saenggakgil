@@ -1,5 +1,6 @@
 node_modules
+dist
 shots
 src-*.jpg
-*.png
+/*.png
 run.py
