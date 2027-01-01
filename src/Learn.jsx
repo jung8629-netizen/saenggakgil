@@ -5,33 +5,28 @@ import NumberFlow from '@number-flow/react'
 import confetti from 'canvas-confetti'
 import { useS, up, award, pr, upPr, fin, putAudio, get, dkey, call } from './store.js'
 import { MIS, UNKNOWN } from './data.js'
-import { PS, key, dk, byId, FR } from './units.jsx'
+import { PS, key, dk, byId } from './units.jsx'
 import { LABS } from './labs.jsx'
-import { Solid3 } from './Stage.jsx'
+import { Comic } from './Comic.jsx'
+import { COMIC } from './comic.js'
 import { settle, begin, part, pdone, PART } from './mission.js'
 import { Nemo, Cup, Fig } from './art.jsx'
 
-const Back = ({ go }) => <button className="back" onClick={() => go('home')}>← 골목으로</button>
+const Back = ({ go }) => <button className="back" onClick={() => go('home')}>← 마을로</button>
 const Say = ({ mood, children }) => { const r = useRef(); useEffect(() => { r.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [children]); return <div className="say" ref={r}><Nemo size={92} mood={mood} /><div className="bubble" aria-live="polite">{children}</div></div> }
 const finish = (u, id, go, nx) => { up(d => { d.done[dk(u, id)] = Date.now() }); nx ? go('learn', nx) : go('home') }
 
-const PROPS = {
-  fd: () => <div className="sfd"><Fig f={{ k: 'strip', n: 2, parts: 1, on: 2 }} /><div className="row">{[1, 2, 3].map(i => <i key={i} className="plate">{i}번</i>)}</div></div>,
-  pz: () => <Solid3 t="prism" n={6} />,
-  dv: () => <Fig f={{ k: 'price', p: '4.2 kg', o: '통 4개' }} />,
-  r: () => <Fig f={{ k: 'dots', r: [['어제 레몬', 2, '#ffc933'], ['어제 물', 8, '#a9c6ff'], ['오늘 레몬', 4, '#ffc933'], ['오늘 물', 10, '#a9c6ff']] }} />,
-  gr: () => <div className="two t2">{[['월요일 20명', 10, 20], ['토요일 50명', 15, 50]].map(([n, a, b]) => <div key={n}><b>{n}</b><div className="ppl">{Array.from({ length: b }, (_, i) => <i key={i} className={i < a ? 'on' : ''} />)}</div><small>노란색이 레모네이드</small></div>)}</div>,
-  vo: () => <Fig f={{ k: 'box', w: 12, d: 2, h: 1 }} /> }
-function Story({ go, u }) { // 대화를 한 마디씩 눌러 넘긴다
-  const s = useS(), t = u.story, g = s.g[u.id] || '', L = [...t.p.map(x => [0, x]), [1, t.q], ...t.e.map(x => [0, x])], [n, setN] = useState(s.done[dk(u, 'story')] || g ? L.length : 1), P = PROPS[u.id], end = n >= L.length
-  return <main className="wrap pad two"><div><Back go={go} /><h1>{t.t}</h1><div className="chat" aria-live="polite">{L.slice(0, n).map(([w, x], i) => <motion.div key={i} className={w ? 'me' : ''} initial={{ opacity: 0, y: 12, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>{w === 1 && <Nemo size={58} mood="think" />}<p>{x}</p></motion.div>)}</div>{!end && <button className="go" onClick={() => setN(n + 1)}>다음 이야기</button>}</div>
-    <div><div className="card prop"><P /></div>{end && <motion.div className="card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}><h2>{t.ask}</h2><p className="soft">틀려도 괜찮아요. 지금 생각을 적어 두면, 나중에 얼마나 달라졌는지 볼 수 있어요.</p>
+function Story({ go, u }) {
+  const s = useS(), g = s.g[u.id] || ''
+  return <main className="wrap pad"><Back go={go} /><h1>{u.story.t}</h1><Comic cuts={COMIC[u.id].story} open={!!(s.done[dk(u, 'story')] || g)}>
+    <motion.div className="card ask" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}><h2>{u.story.ask}</h2><p className="soft">틀려도 괜찮아. 지금 떠오르는 대로 적어 두면, 나중에 얼마나 달라졌는지 볼 수 있어!</p>
       <label htmlFor="guess">내 첫 생각</label><textarea id="guess" rows="3" value={g} onChange={e => { const v = e.target.value; up(d => { d.g[u.id] = v }) }} placeholder="내 생각에는…" />
-      <button className="go" disabled={g.trim().length < 4} onClick={() => finish(u, 'story', go, 'lab')}>실험하러 가기</button></motion.div>}</div></main>
+      <button className="go" disabled={g.trim().length < 4} onClick={() => finish(u, 'story', go, 'lab')}>실험하러 가기</button></motion.div></Comic></main>
 }
+const Sum = ({ u, go }) => <div className="sumc"><h2>실험 끝! 뭘 알아냈지?</h2><Comic cuts={COMIC[u.id].sum}><button className="go big1" onClick={() => { award(dk(u, 'lab'), 5, `${u.lab} 마치기`); finish(u, 'lab', go, 'concept') }}>개념 만화 보러 가기</button></Comic></div>
 function LabShell({ go, u }) {
   const L = LABS[u.id]; if (!L) return <Lab go={go} u={u} />
-  return <main className="wrap pad"><Back go={go} /><h1>{u.lab}</h1><L done={<div className="card"><h2>{u.sum.t}</h2>{u.sum.p.map(x => <p key={x}>{x}</p>)}<button className="go" onClick={() => { award(dk(u, 'lab'), 5, `${u.lab} 마치기`); finish(u, 'lab', go, 'concept') }}>개념 정리하러 가기</button></div>} /></main>
+  return <main className="wrap pad"><Back go={go} /><h1>{u.lab}</h1><L done={<Sum u={u} go={go} />} /></main>
 }
 function Src({ id, name, c, add }) {
   const { ref, isDragging } = useDraggable({ id })
@@ -68,25 +63,16 @@ function Lab({ go, u }) {
         <div className="ratio"><span><small>레몬즙</small><NumberFlow value={c.l} /></span><b>:</b><span><small>물 (기준)</small><NumberFlow value={c.w} /></span></div>
         <Fig f={{ k: 'dots', r: [['레몬즙', c.l, '#ffc933'], ['물', c.w, '#a9c6ff']] }} /></div></div></DragDropProvider>
     <ol className="missions">{MISSION.map(m => <li key={m[0]} className={s.lab[m[0]] ? 'done' : cur === m ? 'on' : ''}>{m[1]}</li>)}</ol>
-    {all && <div className="card"><h2>세 통이 모두 같은 맛이에요. 무엇이 같았을까요?</h2><p>컵의 수는 모두 달랐어요. 2와 8, 4와 16, 1과 4. 네모처럼 똑같이 <b>더하면</b> 맛이 변하고, 똑같이 <b>몇 배</b> 하면 맛이 그대로였어요.</p><p>물을 기준으로 레몬즙이 얼마만큼인지가 맛을 정해요. 이것을 수로 나타내는 방법을 배워 볼게요.</p>
-      <button className="go" onClick={() => { award('lab', 5, '레모네이드 실험 마치기'); finish(u, 'lab', go, 'concept') }}>개념 정리하러 가기</button></div>}
+    {all && <Sum u={u} go={go} />}
   </main>
 }
 function Concept({ go, u }) {
-  const [n, setN] = useState(0), [pick, setP] = useState(null), [g, setG] = useState(0)
-  const G = [['7', '10', 70], ['3', '10', 30], ['2', '5', 40]]
-  const pages = u.concept || [
-    { t: '비: 둘을 견주는 방법', b: <><p>레몬즙 2컵과 물 8컵을 견줄 때 <b className="big">2 : 8</b>이라고 쓰고 ‘2 대 8’이라고 읽어요.</p><p>기호 <b>:</b> 뒤에 있는 수가 <mark>기준량</mark>, 앞에 있는 수가 <mark className="y">비교하는 양</mark>이에요. ‘<b>물의 양에 대한</b> 레몬즙의 양’이라고 하면 물이 기준이에요.</p></>,
-      q: '‘연필 수에 대한 지우개 수의 비’에서 기준은 무엇일까요?', o: ['연필', '지우개'], a: 0, no: '‘~에 대한’ 바로 앞에 있는 말을 찾아봐요.' },
-    { t: '비율: 비를 하나의 수로', b: <><p>비교하는 양이 기준량의 얼마만큼인지를 수로 나타낸 것이 <mark>비율</mark>이에요.</p><p className="eq">비율 = <FR a="비교하는 양" b="기준량" /></p><p>2 : 8의 비율은 <FR a="2" b="8" /> = <FR a="1" b="4" />, 소수로는 0.25예요. 4 : 16도 1 : 4도 모두 <FR a="1" b="4" />이라서 맛이 같았던 거예요.</p></>,
-      q: '3 : 5를 비율로 쓸 때, 분모에 올 수는 무엇일까요?', o: ['3', '5'], a: 1, no: '기준량이 분모예요. : 의 어느 쪽이 기준이었나요?' },
-    { t: '백분율: 기준을 100으로', b: <><p>기준량을 100으로 놓았을 때의 비율이 <mark>백분율</mark>이고, %(퍼센트)를 붙여요. 아래를 눌러 100칸에 칠해 봐요.</p><div className="row">{G.map(([a, b], i) => <button key={i} aria-pressed={g === i} onClick={() => setG(i)}><FR a={a} b={b} /></button>)}</div>
-      <div className="hund"><div>{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < G[g][2] ? 'on' : ''} />)}</div><p><FR a={G[g][0]} b={G[g][1]} /> = <FR a={G[g][2]} b="100" /> = <b className="big"><NumberFlow value={G[g][2]} />%</b></p></div></>,
-      q: '한 통의 50%를 마셨어요. 얼마나 마셨을까요?', o: ['절반', '50컵'], a: 0, no: '%는 컵의 수가 아니라, 전체를 100으로 놓은 비율이에요.' }]
+  const [n, setN] = useState(0), [pick, setP] = useState(null)
+  const s = useS(), pages = u.concept
   const p = pages[n], ok = pick === p.a
-  return <main className="wrap pad"><Back go={go} /><div className="cards"><p className="soft">{n + 1} / 3</p><h1>{p.t}</h1><div className="ctext">{p.b}</div>
-    <div className="card"><h2>{p.q}</h2><div className="row">{p.o.map((o, i) => <button key={o} className={pick === i ? (ok ? 'right' : 'again') : ''} onClick={() => setP(i)}>{o}</button>)}</div>{pick !== null && <p aria-live="polite">{ok ? '맞아요! 이유까지 떠올렸다면 더 좋아요.' : p.no}</p>}
-      <div className="row"><button disabled={!n} onClick={() => { setN(n - 1); setP(null) }}>이전</button><button className="go" disabled={!ok} onClick={() => n < 2 ? (setN(n + 1), setP(null)) : (award(dk(u, 'concept'), 5, '개념 정리 마치기'), up(d => { d.done[dk(u, 'concept')] = d.done[dk(u, 'concept')] || Date.now() }), go(settle(u, 0) ? 'result' : 'learn', 'probs'))}>{n < 2 ? '다음' : '개념 정리 끝내기'}</button></div></div></div></main>
+  return <main className="wrap pad"><Back go={go} /><div className="steps3" aria-label={`개념 ${n + 1} / 3`}>{pages.map((x, i) => <i key={i} className={i <= n ? 'on' : ''} />)}</div><h1>{p.t}</h1><Comic key={n} cuts={COMIC[u.id].c[n]} open={!!s.done[dk(u, 'concept')]}>
+    <div className="card ask"><p className="soft">네 차례야!</p><h2>{p.q}</h2><div className="row">{p.o.map((o, i) => <button key={o} className={pick === i ? (ok ? 'right' : 'again') : ''} onClick={() => setP(i)}>{o}</button>)}</div>{pick !== null && <p aria-live="polite">{ok ? '딩동댕! 왜 그런지도 말할 수 있으면 완벽해.' : p.no}</p>}
+      <div className="row"><button disabled={!n} onClick={() => { setN(n - 1); setP(null) }}>이전</button><button className="go" disabled={!ok} onClick={() => n < 2 ? (setN(n + 1), setP(null), scrollTo(0, 0)) : (award(dk(u, 'concept'), 5, '개념 정리 마치기'), up(d => { d.done[dk(u, 'concept')] = d.done[dk(u, 'concept')] || Date.now() }), go(settle(u, 0) ? 'result' : 'learn', 'probs'))}>{n < 2 ? '다음' : '개념 정리 끝내기'}</button></div></div></Comic></main>
 }
 const num = s => { s = String(s).replace(/[,\s]/g, '').replace(/(cm[²³23]?|kg|m|L|ℓ|%|원|명|개|군데)$/i, ''); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? +s : NaN }
 const CONF = ['확실해', '아마도', '찍었어']

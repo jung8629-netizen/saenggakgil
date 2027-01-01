@@ -1,17 +1,27 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { thumb } from './three.js'
+const look = (r, eye) => { const f = e => { const b = r.current?.getBoundingClientRect(); if (!b || !eye.current) return; const x = e.clientX - b.x - b.width * .44, y = e.clientY - b.y - b.height * .58, d = Math.hypot(x, y) || 1, k = Math.min(1, d / 120) * 4; eye.current.style.transform = `translate(${x / d * k}px,${y / d * k}px)` }; addEventListener('pointermove', f); addEventListener('pointerdown', f); return () => { removeEventListener('pointermove', f); removeEventListener('pointerdown', f) } }
+const MOVE = { hi: { y: [0, -7, 0], rotate: [0, -2, 0] }, think: { rotate: [0, -7, -7, 0] }, cheer: { y: [0, -26, 0, -12, 0], rotate: [0, 7, 0, -4, 0] }, shock: { x: [0, -5, 5, -4, 4, 0], scaleY: [1, 1.1, 1] } }
+// 세모: 차근차근 설명하는 친구
+export function Semo({ mood = 'hi', size = 120 }) {
+  const r = useRef(), eye = useRef(); useEffect(() => look(r, eye), [])
+  return <motion.svg ref={r} key={mood} className="nemo" viewBox="0 0 120 124" width={size} height={size * 1.03} role="img" aria-label="세모" animate={MOVE[mood]} transition={{ duration: mood === 'think' ? 1.2 : .6 }} style={{ originX: .5, originY: 1 }}>
+    <ellipse cx="60" cy="116" rx="44" ry="6" fill="#1d2a57" opacity=".12" /><path d="M58 14q5-6 10 1l42 74q3 7-4 10l-20 13z" fill="#e0633c" /><path d="M58 14L10 100q-3 10 7 12h66q9-1 6-11L66 15q-4-6-8-1z" fill="#ff8a66" /><circle cx="61" cy="10" r="7" fill="#ffc933" />
+    {mood === 'cheer' ? <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round"><path d="M28 82q7-12 14 0M56 82q7-12 14 0" /></g> : <><circle cx="35" cy="78" r={mood === 'shock' ? 13 : 11} fill="#fff" /><circle cx="63" cy="78" r={mood === 'shock' ? 13 : 11} fill="#fff" /><g ref={eye} style={{ transition: 'transform .12s' }} fill="#1d2a57"><circle cx="35" cy="78" r={mood === 'shock' ? 4 : 5.5} /><circle cx="63" cy="78" r={mood === 'shock' ? 4 : 5.5} /></g></>}
+    {mood === 'think' && <path d="M26 62l15 3M57 62l14-5" stroke="#1d2a57" strokeWidth="4" strokeLinecap="round" />}{mood === 'shock' && <ellipse cx="49" cy="100" rx="6" ry="7" fill="#1d2a57" />}<g fill="#ffb9c9" opacity=".8"><circle cx="22" cy="93" r="5" /><circle cx="76" cy="93" r="5" /></g></motion.svg>
+}
 // 네모: 상자 모양 안내자. 눈이 손가락을 따라오고, 기분에 따라 뚜껑과 눈이 바뀐다.
 export function Nemo({ mood = 'hi', size = 120 }) {
   const r = useRef(), eye = useRef()
-  useEffect(() => { const f = e => { const b = r.current?.getBoundingClientRect(); if (!b || !eye.current) return; const x = e.clientX - b.x - b.width * .44, y = e.clientY - b.y - b.height * .58, d = Math.hypot(x, y) || 1, k = Math.min(1, d / 120) * 4; eye.current.style.transform = `translate(${x / d * k}px,${y / d * k}px)` }; addEventListener('pointermove', f); addEventListener('pointerdown', f); return () => { removeEventListener('pointermove', f); removeEventListener('pointerdown', f) } }, [])
-  const J = { hi: { y: [0, -7, 0], rotate: [0, -2, 0] }, think: { rotate: [0, -7, -7, 0] }, cheer: { y: [0, -26, 0, -12, 0], rotate: [0, 7, 0, -4, 0] } }[mood]
+  useEffect(() => look(r, eye), [])
+  const J = MOVE[mood], big = mood === 'shock'
   return <motion.svg ref={r} key={mood} className="nemo" viewBox="0 0 120 124" width={size} height={size * 1.03} role="img" aria-label="네모" animate={J} transition={{ duration: mood === 'think' ? 1.2 : .7 }} style={{ originX: .45, originY: 1 }}>
     <ellipse cx="58" cy="116" rx="42" ry="6" fill="#1d2a57" opacity=".12" />
     <path d="M90 40l18-16v68l-18 20z" fill="#2347b8" /><path d="M12 40h78v72H12z" fill="#3563e9" />
     <motion.g animate={mood === 'think' ? { y: -9, rotate: -9 } : { y: 0, rotate: 0 }} style={{ originX: 0, originY: 1 }}><path d="M12 40l18-16h78L90 40z" fill="#8fb0ff" /></motion.g>
     {mood === 'think' && <motion.g animate={{ opacity: [.2, 1, .2] }} transition={{ repeat: 2, duration: 1.2 }} fill="#ffc933"><circle cx="58" cy="16" r="5" /><circle cx="72" cy="7" r="3.5" /></motion.g>}
-    {mood === 'cheer' ? <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round"><path d="M27 76q8-13 16 0M59 76q8-13 16 0" /></g> : <><circle cx="35" cy="72" r="12" fill="#fff" /><circle cx="67" cy="72" r="12" fill="#fff" /><g ref={eye} style={{ transition: 'transform .12s' }} fill="#1d2a57"><circle cx="35" cy="72" r="6" /><circle cx="67" cy="72" r="6" /></g></>}
+    {mood === 'cheer' ? <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round"><path d="M27 76q8-13 16 0M59 76q8-13 16 0" /></g> : <><circle cx="35" cy="72" r={big ? 14 : 12} fill="#fff" /><circle cx="67" cy="72" r={big ? 14 : 12} fill="#fff" />{big && <ellipse cx="51" cy="93" rx="6" ry="6" fill="#1d2a57" />}<g ref={eye} style={{ transition: 'transform .12s' }} fill="#1d2a57"><circle cx="35" cy="72" r={big ? 4 : 6} /><circle cx="67" cy="72" r={big ? 4 : 6} /></g></>}
     <path d="M12 96h78v7H12z" fill="#ffc933" /><path d="M90 96l18-18v7l-18 18z" fill="#d9a21b" /></motion.svg>
 }
 export const Cube = ({ s = 24 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" style={{ flex: 'none' }}><path d="M12 2l9 5-9 5-9-5z" fill="#ffe08a" /><path d="M3 7l9 5v10l-9-5z" fill="#ffc933" /><path d="M21 7l-9 5v10l9-5z" fill="#dd9f12" /></svg>
@@ -42,7 +52,10 @@ export function Fig({ f }) {
   if (!f) return null
   if (f.k === 'dots') return <div className="dots">{f.r.map(([n, c, col]) => <div key={n}><b>{n}</b><span>{Array.from({ length: c }, (_, i) => <i key={i} style={{ background: col }} />)}</span></div>)}</div>
   if (f.k === 'grid') return <div className="grid" style={{ '--c': f.n > 10 ? 5 : 10 }} aria-label={`${f.n}칸 중 ${f.on}칸을 칠한 그림`}>{Array.from({ length: f.n }, (_, i) => <i key={i} className={i < f.on ? 'on' : ''} />)}</div>
-  if (f.k === 'strip') { let c = 0; return <div className="strips">{Array.from({ length: f.n }, (_, r) => <div key={r}>{Array.from({ length: f.parts }, (_, i) => <i key={i} className={c++ < f.on ? 'on' : ''} />)}</div>)}{f.note && <small>{f.note}</small>}</div> }
+  if (f.k === 'strip') { let c = 0; return <div className="strips">{Array.from({ length: f.n }, (_, r) => <div key={r}>{Array.from({ length: f.parts }, (_, i) => <i key={i} className={f.on === 'col' ? (i ? '' : 'on') : f.on === 'two' ? (i < 4 ? 'on' : i < 8 ? 'on2' : '') : c++ < f.on ? 'on' : ''} />)}</div>)}{f.note && <small>{f.note}</small>}</div> }
+  if (f.k === 'split') return <div className="strips split"><div>{Array.from({ length: f.parts }, (_, a) => <span key={a}>{Array.from({ length: f.sub }, (_, b) => { const n = a * f.sub + b; return <i key={b} className={n < (f.hit || 0) ? 'on2' : n < f.on ? 'on' : ''} /> })}</span>)}</div></div>
+  if (f.k === 'bags') return <div className="bagf">{f.b.map((n, k) => n > 0 && <div key={k} className={'u' + k}><b>{['1', '0.1', '0.01'][k]}</b><div className="bags">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div></div>)}</div>
+  if (f.k === 'hund') return <div className="hund"><div>{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < f.on ? 'on' : ''} />)}</div></div>
   if (f.k === 'box') return <Box {...f} />
   if (f.k === 'solid') return <Solid {...f} />
   if (f.k === 'band') return <div className="bandf"><div className="band">{f.s.map(([n, v], i) => <i key={n} style={{ width: v + '%', background: PC[i] }} />)}</div><ul className="leg">{f.s.map(([n, v, q], i) => <li key={n}><i style={{ background: PC[i] }} />{n} <b>{q || v + '%'}</b></li>)}</ul></div>

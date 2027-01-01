@@ -13,7 +13,7 @@ import Learn from './Learn.jsx'
 import { Market, Room } from './Room.jsx'
 import Parent from './Parent.jsx'
 
-const TABS = [['home', '오늘'], ['room', '골목 꾸미기'], ['market', '마켓'], ['codex', '실수 노트']]
+const TABS = [['home', '오늘'], ['room', '마을 꾸미기'], ['market', '마켓'], ['codex', '실수 노트']]
 
 const BLANK = { status: 'none' }
 // 순서대로 열린다: 앞 단원을 마쳤거나, 이미 시작했거나, 부모가 체험 중이면 열림

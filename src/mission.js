@@ -26,7 +26,7 @@ export function settle(u, i) {
   let run = 0; if (ok) { run = 1; for (const h of s.hist) { if (h.off) continue; if (!h.ok) break; run++ } }
   const spare = ok && i && !guess ? Math.min(6, Math.floor((m.lim - used) / 300) * 2) : 0
   const list = [['끝까지 해냈어요', 5], ok && ['제한 시간 안에 마쳤어요', 10], spare && ['시간을 여유 있게 남겼어요', spare], ok && run % 3 === 0 && [`${run}번 연속 시간 안에 성공`, 10]].filter(Boolean)
-  up(d => { d.hist.unshift({ id, used, lim: m.lim, stop: Math.max(0, Math.round((Date.now() - m.from) / 1000) - used), at: Date.now(), ok, off: !on, guess, sum: list.reduce((a, x) => a + x[1], 0) }); delete d.ms[id]; d.on = null })
+  up(d => { d.hist.unshift({ id, used, lim: m.lim, stop: Math.max(0, Math.round((Date.now() - m.from) / 1000) - used), at: Date.now(), ok, off: !on, gift: 1, guess, sum: list.reduce((a, x) => a + x[1], 0) }); delete d.ms[id]; d.on = null })
   list.forEach(([n, c], k) => award(`m${id}-${k}`, c, `${u.name} 미션 ${i + 1}: ${n}`)); acc = 0
   result = { u: u.id, i, used, lim: m.lim, ok, on, list, guess, run }; tell(); return result
 }

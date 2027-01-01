@@ -9,7 +9,7 @@ export async function rpc(fn, body) {
 }
 export const pad = n => String(n).padStart(2, '0')
 export const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const LEARN = () => ({ log: [], done: {}, g: {}, lab: {}, pr: {}, ex: {}, ms: {}, on: null, hist: [], buys: [], placed: [], coupons: [], codex: {}, day: {} })
+const LEARN = () => ({ log: [], done: {}, g: {}, lab: {}, pr: {}, ex: {}, ms: {}, on: null, hist: [], land: {}, buys: [], placed: [], coupons: [], codex: {}, day: {} })
 const SET = () => ({ review: 'daily', days: [1, 2, 3, 4], time: '16:00', minutes: 30, timer: 'on', start: '2027-01-04', pauses: [], order: [0, 1, 2, 3, 4, 5], skip: {}, marks: {}, dec: {}, bonus: 0,
   coupons: [{ id: 'c1', name: '저녁 메뉴 고르기', price: 300 }, { id: 'c2', name: '잠자기 30분 늦추기', price: 300 }, { id: 'c3', name: '주말 나들이 장소 고르기', price: 1000 }] })
 // 예전 기록(한 단원만 있던 때)을 지금 모양으로 옮긴다. 산 물건은 비슷한 새 물건으로 바꿔 준다.
@@ -52,7 +52,7 @@ function merge(a, b) { // a: 이 기기, b: 서버
   for (const i in a.pr) if (!pr[i] || (a.pr[i].tries || 0) >= (pr[i].tries || 0)) pr[i] = a.pr[i]
   const cx = { ...b.codex }; for (const i in a.codex) cx[i] = Math.max(cx[i] || 0, a.codex[i])
   return { ...LEARN(), ...b, ...a, log: by(a.log, b.log, 'key').sort((x, y) => y.at - x.at), done: { ...b.done, ...a.done }, lab: { ...b.lab, ...a.lab }, pr, codex: cx, buys: by(a.buys, b.buys, 'id'), coupons: by(a.coupons, b.coupons, 'id'), hist: by(a.hist, b.hist, 'at').sort((x, y) => y.at - x.at), ms: Object.fromEntries(Object.entries({ ...b.ms, ...a.ms }).filter(([i]) => ![...(a.hist || []), ...(b.hist || [])].some(h => h.id === i))),
-    ex: Object.fromEntries([...new Set([...Object.keys(a.ex || {}), ...Object.keys(b.ex || {})])].map(u => [u, (b.ex?.[u]?.at || 0) > (a.ex?.[u]?.at || 0) ? b.ex[u] : a.ex[u]])), g: { ...b.g, ...a.g }, day: a.day?.k === b.day?.k ? { k: a.day?.k, at: Math.min(a.day?.at || 9e15, b.day?.at || 9e15) } : (a.day?.k || '') > (b.day?.k || '') ? a.day : b.day || {} }
+    ex: Object.fromEntries([...new Set([...Object.keys(a.ex || {}), ...Object.keys(b.ex || {})])].map(u => [u, (b.ex?.[u]?.at || 0) > (a.ex?.[u]?.at || 0) ? b.ex[u] : a.ex[u]])), g: { ...b.g, ...a.g }, land: { ...b.land, ...a.land }, day: a.day?.k === b.day?.k ? { k: a.day?.k, at: Math.min(a.day?.at || 9e15, b.day?.at || 9e15) } : (a.day?.k || '') > (b.day?.k || '') ? a.day : b.day || {} }
 }
 let timer, busy = false
 const later = () => { sync = '저장 중'; clearTimeout(timer); timer = setTimeout(flush, 500) }
