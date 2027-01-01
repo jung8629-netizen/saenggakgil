@@ -135,9 +135,23 @@ function stage(el, { az = .72, pol = .62, width = 20, lock = 3.2, free3 = false,
   const size = () => { r.setSize(el.clientWidth, el.clientHeight, false); S.dirty = true; S.resize?.() }, ro = new ResizeObserver(size); ro.observe(el); size(); const io = new IntersectionObserver(e => { S.seen = e[0].isIntersecting; S.dirty = true }); io.observe(el)
   let p = null; const ray = new Raycaster()
   S.hit = e => { const b = cv.getBoundingClientRect(); ray.setFromCamera(new Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); return ray }
-  cv.addEventListener('pointerdown', e => { if (S.grab?.('down', S.hit(e))) { p = { g: 1 }; cv.setPointerCapture?.(e.pointerId); return } p = { x: e.clientX, y: e.clientY, az: daz, pol: dpol, m: 0 }; cv.setPointerCapture?.(e.pointerId) })
-  cv.addEventListener('pointermove', e => { if (!p) return; if (p.g) return S.grab('move', S.hit(e)); const dx = e.clientX - p.x, dy = e.clientY - p.y; p.m = Math.max(p.m, Math.abs(dx) + Math.abs(dy)); daz = free3 ? p.az - dx * .011 : Math.max(az - lock, Math.min(az + lock, p.az - dx * .006)); if (free3) dpol = Math.max(-.2, Math.min(1.5, p.pol + dy * .009)) })
-  cv.addEventListener('pointerup', e => { if (p?.g) { S.grab('up', S.hit(e)); p = null; return } if (p && p.m < 8) onTap?.(S.hit(e)); p = null }); cv.addEventListener('pointercancel', () => { if (p?.g) S.grab('cancel'); p = null })
+  // 지도처럼: 두 손가락으로 벌리기·오므리기(크기), 밀기(이동), 비틀기(회전)
+  const pts = new Map(); let two = null
+  const right = a => [Math.cos(a), -Math.sin(a)], fwd = a => [-Math.sin(a), -Math.cos(a)], K = () => S.width / el.clientWidth
+  const under = (x, y) => { const k = K(), u = (x - el.clientWidth / 2) * k, v = (y - el.clientHeight / 2) * k / Math.sin(S.pol), r = right(S.az), f = fwd(S.az); return [S.look.x + r[0] * u - f[0] * v, S.look.z + r[1] * u - f[1] * v] }
+  S.under = under; S.hold = (g, x, y) => { const [a, b] = under(x, y), X = Math.max(-11, Math.min(11, S.look.x + g[0] - a)), Z = Math.max(-8.5, Math.min(8.5, S.look.z + g[1] - b)); S.look.x = S.tl.x = X; S.look.z = S.tl.z = Z; S.dirty = true }
+  S.scale = (tw, x = el.clientWidth / 2, y = el.clientHeight / 2) => { const g = under(x, y); S.width = S.tw = Math.max(S.lim[0], Math.min(S.lim[1], tw)); S.hold(g, x, y); S.moved?.() }
+  const pair = () => { const b = cv.getBoundingClientRect(), [p, q] = [...pts.values()]; return { x: (p[0] + q[0]) / 2 - b.left, y: (p[1] + q[1]) / 2 - b.top, d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, a: Math.atan2((q[1] - p[1]) / Math.sin(S.pol), q[0] - p[0]) } }
+  const multi = e => { // 손가락이 둘이면 여기서 끝낸다
+    if (!S.map) return false
+    if (e.type === 'pointerdown') { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { if (p?.g) S.grab('cancel'); p = null; cv.setPointerCapture?.(e.pointerId); const t = pair(); two = { ...t, w: S.width, az: S.az, g: under(t.x, t.y), twist: 0 }; return true } return pts.size > 2 }
+    if (e.type === 'pointermove') { if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]); if (!two || pts.size < 2) return !!two; const t = pair(); let da = t.a - two.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > .22) two.twist ||= Math.sign(da) * .22; S.width = S.tw = Math.max(S.lim[0], Math.min(S.lim[1], two.w * two.d / t.d)); if (two.twist) S.az = daz = two.az + da - two.twist; S.hold(two.g, t.x, t.y); S.moved?.(); return true }
+    pts.delete(e.pointerId); if (two) { if (!pts.size) { two = null; S.moved?.(true) } return true } return false }
+  cv.addEventListener('touchmove', e => { if (S.map && e.touches.length > 1) e.preventDefault() }, { passive: false }); cv.addEventListener('gesturestart', e => e.preventDefault())
+  cv.addEventListener('wheel', e => { if (!S.map || !(e.ctrlKey || S.wheel)) return; e.preventDefault(); const b = cv.getBoundingClientRect(); S.scale(S.width * Math.exp(e.deltaY * .0022), e.clientX - b.left, e.clientY - b.top); S.moved?.(true) }, { passive: false })
+  cv.addEventListener('pointerdown', e => { if (multi(e)) return; if (S.grab?.('down', S.hit(e))) { p = { g: 1 }; cv.setPointerCapture?.(e.pointerId); return } { const b = cv.getBoundingClientRect(); p = { x: e.clientX, y: e.clientY, az: daz, pol: dpol, m: 0, pan: S.map && S.zoomed?.() && under(e.clientX - b.left, e.clientY - b.top) } } cv.setPointerCapture?.(e.pointerId) })
+  cv.addEventListener('pointermove', e => { if (multi(e) || !p) return; if (p.g) return S.grab('move', S.hit(e)); const dx = e.clientX - p.x, dy = e.clientY - p.y; p.m = Math.max(p.m, Math.abs(dx) + Math.abs(dy)); if (p.pan) { if (p.m > 5) { const b = cv.getBoundingClientRect(); S.hold(p.pan, e.clientX - b.left, e.clientY - b.top); S.moved?.() } return } daz = free3 ? p.az - dx * .011 : Math.max(az - lock, Math.min(az + lock, p.az - dx * .006)); if (free3) dpol = Math.max(-.2, Math.min(1.5, p.pol + dy * .009)) })
+  cv.addEventListener('pointerup', e => { if (multi(e)) return; if (p?.g) { S.grab('up', S.hit(e)); p = null; return } if (p && p.m < 8) onTap?.(S.hit(e)); p = null }); cv.addEventListener('pointercancel', e => { if (multi(e)) return; if (p?.g) S.grab('cancel'); p = null })
   S.turn = (a, b) => { daz += a; dpol = Math.max(-.2, Math.min(1.5, dpol + (b || 0))) }
   S.stop = () => { S.dead = true; cancelAnimationFrame(id); ro.disconnect(); io.disconnect(); free(scene); r.dispose(); r.forceContextLoss(); cv.remove() }
   id = requestAnimationFrame(frame); return S
@@ -151,14 +165,14 @@ export const ground = (land, i, j) => land?.[i + ',' + j] || (j === 6 || j === 7
 const slab = (w, d, r, h, c, y, o) => { const s = new Shape(), a = w / 2, b = d / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); const g = new ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 }); g.rotateX(-Math.PI / 2); const m = new Mesh(g, mat(c, o)); m.position.y = y; m.receiveShadow = true; return m }
 const rnd = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5; return v - Math.floor(v) }
 const TIME = { day: ['#ffffff', '#bfe3c9', 1.95, '#fff4dc', 2.0, .35, .1, 0], eve: ['#ffd9c2', '#c9a8d6', 1.5, '#ffb27a', 1.9, .35, .75, 3], night: ['#8fa3ea', '#3d4a8c', 1.05, '#a9b8ff', .75, .3, 1.5, 7] }
-export function town(el, { onLot, onCell, hud, onDrop, onPaint, onFolk }) {
+export function town(el, { onLot, onCell, hud, onDrop, onPaint, onFolk, onZoom }) {
   let lots = [], cur = -1, edit = false, props = new Map(), seen = {}, mode = 'all', land = {}, landKey = null, brush = null, tmp = null, drag = null, folk = new Map(), list0 = [], talk = null, zoom = 1, center = null
   const at = ray => { const v = new Vector3(); ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), v); return [Math.floor(v.x + W / 2), Math.floor(v.z + D / 2), v] }
   const pickId = (ray, arr, key) => { const h = ray.intersectObjects(arr, true)[0]; let o = h?.object; while (o && o.userData[key] === undefined) o = o.parent; return o?.userData[key] }
   const S = stage(el, { az: .6, pol: .5, width: 25, onTap: ray => {
     const f = pickId(ray, [...folk.values()].map(x => x.g), 'folk'); if (f) { api.talk(f); return onFolk?.(f) }
     const id = pickId(ray, [...props.values()].map(x => x.g), 'id'); if (id) wiggle(props.get(id).g)
-    if (edit) { const [i, j] = at(ray); center = [i - W / 2, j - D / 2]; return onCell?.(i, j, id ?? null) }
+    if (edit) { const [i, j] = at(ray); return onCell?.(i, j, id ?? null) }
     if (id) return; const l = pickId(ray, lots.map(l => l.g), 'lot'); if (l !== undefined) onLot?.(l) } })
   S.scene.add(slab(W + 5.2, D + 5.2, 4.4, .1, '#ffffff', -1.06, { transparent: true, opacity: .55 }), slab(W + 3.6, D + 3.6, 3.8, .4, '#ffe9b8', -.98), slab(W + 1, D + 1, 1.8, .42, '#c99b6c', -.62), slab(W + 1, D + 1, 1.8, .2, '#a5dc8e', -.2))
   const ground3 = grp(); S.scene.add(ground3)
@@ -185,7 +199,11 @@ export function town(el, { onLot, onCell, hud, onDrop, onPaint, onFolk }) {
   const wiggle = g => { if (calm()) return; let t = 0; S.anim.add(dt => { t += dt * 2.4; const k = Math.max(0, 1 - t); g.rotation.z = Math.sin(t * 16) * .14 * k; if (t >= 1) { g.rotation.z = 0; return false } }) }
   const puff = (x, z, cs = ['#fff']) => { if (calm()) return; const g = grp(range(8).map(i => sph(.1, cs[i % cs.length], 0, .1, 0))); g.position.set(x, 0, z); S.scene.add(g); let t = 0; S.anim.add(dt => { t += dt * 1.9; g.children.forEach((m, i) => { const a = i * Math.PI / 4; m.position.set(Math.cos(a) * t * .8, .15 + Math.sin(Math.min(1, t) * Math.PI) * .5, Math.sin(a) * t * .8); m.scale.setScalar(Math.max(.01, 1 - t)) }); if (t >= 1) { S.scene.remove(g); free(g); return false } }) }
   const hop = (g, n = 2) => { if (calm()) return; let t = 0; S.anim.add(dt => { t += dt * 3; g.position.y = Math.abs(Math.sin(t * Math.PI)) * .6 * Math.max(0, 1 - t / (n + .4)); if (t >= n) { g.position.y = 0; return false } }) }
-  const frame = () => { const w = el.clientWidth, r = w / el.clientHeight, small = w < 700; if (mode === 'focus' && cur >= 0) { S.tw = small ? 9.5 : 17; S.tl.set(LOT[cur][0], 1.4, LOT[cur][1]) } else if (small && !edit && cur >= 0) { S.tw = 14; S.tl.set(LOT[cur][0] * .8, .8, LOT[cur][1] * .6) } else { S.tw = (edit ? Math.max(25.5, 14.6 * r) : Math.max(25, 13 * r)) / zoom; if (zoom > 1 && center) S.tl.set(center[0], .6, center[1]); else S.tl.set(0, edit ? .7 : 1.3, 0) } S.dirty = true }
+  const basis = () => { const w = el.clientWidth, r = w / (el.clientHeight || 1), small = w < 700, full = edit ? Math.max(25.5, 14.6 * r) : Math.max(25, 13 * r); if (mode === 'focus' && cur >= 0) return [small ? 9.5 : 17, LOT[cur][0], 1.4, LOT[cur][1], full]; if (small && !edit && cur >= 0) return [14, LOT[cur][0] * .8, .8, LOT[cur][1] * .6, full]; return [full, 0, edit ? .7 : 1.3, 0, full] }
+  const frame = () => { const [t, x, y, z, full] = basis(); S.lim = [5.5, full * 1.04]; S.map = mode !== 'focus'; S.tw = Math.max(S.lim[0], Math.min(S.lim[1], t / zoom)); S.tl.set(center ? center[0] : x, y, center ? center[1] : z); touch(); S.dirty = true }
+  const touch = () => { el.querySelector('canvas').style.touchAction = edit || S.zoomed() ? 'none' : 'pan-y'; onZoom?.(!!center) }
+  el.stage = S; S.lim = [5, 30]; S.zoomed = () => !!center
+  S.moved = end => { const [t] = basis(); zoom = t / S.tw; center = [S.look.x, S.look.z]; if (end && S.tw > S.lim[1] * .95) { zoom = 1; center = null; if (basis()[0] < S.lim[1] * .9) { zoom = basis()[0] / basis()[4]; center = [0, 0] } frame() } touch() }
   S.resize = frame
   S.hud = () => { const P = v => { v.project(S.cam); return [(v.x + 1) / 2 * el.clientWidth, (1 - v.y) / 2 * el.clientHeight] }; hud?.(lots.map((l, i) => P(new Vector3(LOT[i][0], l.h, LOT[i][1]))), talk && folk.get(talk) ? P(folk.get(talk).g.getWorldPosition(new Vector3()).add(new Vector3(0, 1.25, 0))) : null) }
   // 이웃이 마을을 돌아다닌다: 비어 있는 옆 칸으로 한 칸씩
@@ -205,7 +223,7 @@ export function town(el, { onLot, onCell, hud, onDrop, onPaint, onFolk }) {
     if (!drag) return true
     if (ph === 'move') { const [i, j] = at(ray); if (!drag.mv && i === drag.i0 && j === drag.j0) return true; drag.mv = true; const f = PROP[drag.p.k][0]; drag.i = i - (f > 1 ? 1 : 0) + (f > 1 ? 0 : 0); drag.j = j - (f > 1 ? 1 : 0); put(drag.x, { ...drag.p, i: drag.i, j: drag.j }); drag.x.g.position.y = .45; mark(drag.i, drag.j, f, onDrop(drag.id, drag.i, drag.j, true)); S.dirty = true; return true }
     const g = drag; drag = null; spotM.visible = false; g.x.g.position.y = 0
-    if (!g.mv) { wiggle(g.x.g); center = [g.p.i - W / 2, g.p.j - D / 2]; onCell?.(g.i0, g.j0, g.id) } else if (ph !== 'up' || !onDrop(g.id, g.i, g.j)) put(g.x, g.p); else { puff(g.x.g.position.x, g.x.g.position.z); hop(g.x.g, 1) }
+    if (!g.mv) { wiggle(g.x.g); onCell?.(g.i0, g.j0, g.id) } else if (ph !== 'up' || !onDrop(g.id, g.i, g.j)) put(g.x, g.p); else { puff(g.x.g.position.x, g.x.g.position.z); hop(g.x.g, 1) }
     S.dirty = true; return true
   }
   const api = {
@@ -229,10 +247,10 @@ export function town(el, { onLot, onCell, hud, onDrop, onPaint, onFolk }) {
     },
     land(L) { land = L || {}; if (!tmp) paint(land) },
     folk(ids) { for (const [id, f] of folk) if (!ids.includes(id)) { S.scene.remove(f.g); free(f.g); folk.delete(id) } ids.forEach((id, n) => { if (folk.has(id)) return; const inn = FOLK[id](), g = grp(inn); g.userData.folk = id; const spots = []; for (let i = 0; i < W; i++) for (let j = 5; j < 9; j++) if (open(i, j)) spots.push([i, j]); const [i, j] = spots[Math.floor((n + .5) / ids.length * spots.length)] || [6, 6]; g.position.set(i - W / 2 + .5, 0, j - D / 2 + .5); g.rotation.y = .6; folk.set(id, { g, in: inn, i, j, t: n * .7, v: .75 + n * .07, p: 0 }); S.scene.add(g) }) },
-    talk(id) { talk = id; if (id && folk.get(id)) hop(folk.get(id).g, 2); S.dirty = true }, see(id) { const f = folk.get(id); if (f) { center = [f.g.position.x, f.g.position.z]; zoom = Math.max(zoom, 2); frame(); api.talk(id) } },
+    talk(id) { talk = id; if (id && folk.get(id)) hop(folk.get(id).g, 2); S.dirty = true }, see(id) { const f = folk.get(id); if (f) { center = [f.g.position.x, f.g.position.z]; zoom = Math.max(zoom, 2.2); frame(); api.talk(id) } },
     time(t) { const [a, b, hi, c, di, am, gl, pw] = TIME[t], L = S.lights; L.h.color.set(a); L.h.groundColor.set(b); L.h.intensity = hi; L.d.color.set(c); L.d.intensity = di; L.am.intensity = am; for (const k in GLOW) GLOW[k].emissiveIntensity = gl; power = pw; bulb(); S.dirty = true },
-    zoom(v) { zoom = v; if (v === 1) center = null; else center ||= [0, 0]; frame() }, turn: v => S.turn(v),
-    edit(v, b) { edit = v; brush = b || null; guide.visible = v && !b; ring.visible = N.visible = !v && cur >= 0; el.querySelector('canvas').style.touchAction = v ? 'none' : 'pan-y'; frame() }, stop: S.stop, S
+    zoom(k) { if (!k) { zoom = 1; center = null } else { const [, x, , z] = basis(); zoom = Math.max(basis()[0] / S.lim[1], Math.min(basis()[0] / S.lim[0], zoom * k)); center ||= [x, z] } frame() }, turn: v => S.turn(v),
+    edit(v, b) { edit = v; brush = b || null; guide.visible = v && !b; ring.visible = N.visible = !v && cur >= 0; S.wheel = v; frame() }, stop: S.stop, S
   }
   let ready = false
   const cheer = p => { let best = null, d0 = 99; for (const f of folk.values()) { const d = f.g.position.distanceTo(p); if (d < d0) { d0 = d; best = f } } if (best && d0 < 7) hop(best.g, 2) }
