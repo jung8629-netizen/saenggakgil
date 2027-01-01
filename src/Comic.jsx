@@ -9,8 +9,8 @@ const Art = ({ f }) => f.k === 'solid' ? <Solid3 t={f.t} n={f.n} /> : f.k === 'e
 function Cut({ c, i, last, w }) {
   const r = useRef(); useEffect(() => { if (last && i) r.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [])
   return <motion.section ref={r} className={`cut t${i % 4}` + (w ? ' wide2' : '')} initial={last ? { opacity: 0, scale: .9, rotate: i % 2 ? 1.5 : -1.5 } : false} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 22 }}>
-    {c.fx && <motion.b className="fx" aria-hidden="true" initial={last ? { scale: 0, rotate: -30 } : false} animate={{ scale: 1, rotate: -9 }} transition={{ delay: .25, type: 'spring', stiffness: 400, damping: 12 }}>{c.fx}</motion.b>}
-    {c.s.map(([w, t, m], k) => w === 'x' ? <p key={k} className="cap">{t}</p> : <div key={k} className={'say2 ' + w}>{c.s[k - 1]?.[0] === w ? <span className="gapc" /> : w === 'n' ? <Nemo size={66} mood={m} /> : <Semo size={66} mood={m} />}<p><span className="sr">{w === 'n' ? '네모: ' : '세모: '}</span><T t={t} /></p></div>)}
+    {(c.fx || c.s[0][0] === 'x') && <div className="ctop">{c.s[0][0] === 'x' && <p className="cap">{c.s[0][1]}</p>}{c.fx && <motion.b className="fx" aria-hidden="true" initial={last ? { scale: 0, rotate: -24 } : false} animate={{ scale: 1, rotate: -5 }} transition={{ delay: .25, type: 'spring', stiffness: 400, damping: 14 }}>{c.fx}</motion.b>}</div>}
+    {c.s.map(([w, t, m], k) => w === 'x' ? null : <div key={k} className={'say2 ' + w}>{c.s[k - 1]?.[0] === w ? <span className="gapc" /> : w === 'n' ? <Nemo size={66} mood={m} /> : <Semo size={66} mood={m} />}<p><span className="sr">{w === 'n' ? '네모: ' : '세모: '}</span><T t={t} /></p></div>)}
     {c.f && <div className="cart"><Art f={c.f} /></div>}</motion.section>
 }
 // 짝이 없는 컷은 넓게 펴서 빈칸이 생기지 않게 한다
