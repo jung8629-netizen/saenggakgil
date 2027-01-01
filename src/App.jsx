@@ -52,7 +52,7 @@ export default function App() {
   const learn = v === 'learn'; useEffect(() => { enter(learn); return () => enter(false) }, [learn])
   if (!s.role) return <Login />
   return <MotionConfig reducedMotion="user"><div className={'app v-' + v}>
-    <header><button className="logo" onClick={() => go('home')}>생각길</button>
+    <header><button className="logo" onClick={() => go('home')}>지음</button>
       {v !== 'parent' && <nav aria-label="메뉴">{TABS.map(([k, n]) => <button key={k} aria-current={v === k ? 'page' : undefined} onClick={() => go(k)}>{n}</button>)}</nav>}
       <span className="sp" />
       {learn && <Clock timed={s.set.timer !== 'off'} />}
