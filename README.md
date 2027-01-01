@@ -1,1 +1,11 @@
-# saenggakgil
+# 생각길
+
+초등 6학년을 위한 가족용 학습 웹앱입니다. 정답 대신 질문으로 안내하고, 풀이를 말로 설명해야 단원이 끝납니다.
+
+- `src/` 화면 코드 (React)
+- `public/art/` 그림
+- 기록, 채점 기준, 녹음은 이 저장소가 아니라 Supabase에 있습니다. 정답은 코드에 넣지 않습니다.
+
+`npm install` 뒤 `npm run dev`로 실행하고, `npm run build`로 배포 파일을 만듭니다. 배포 파일은 `gh-pages` 브랜치에 올립니다.
+
+사용한 공개 라이브러리: Motion, dnd-kit, NumberFlow, canvas-confetti (MIT 등), React Bits StickerPeel (MIT + Commons Clause)
